@@ -19,7 +19,8 @@ DUMP = f"dump{suffix}.lammpstraj"
 
 for sd in sorted(d for d in folder.glob("seed_*") if d.is_dir()):
     if not (sd / INPUT).exists():
-        sys.exit(f"{sd / INPUT} does not exist")
+        print(f"skipped {sd} (no {INPUT})")
+        continue
     analysis = ""
     if sim_type == "brush":
         analysis = f""" && \\
