@@ -174,6 +174,10 @@ dump_modify traj_dump sort id
 run {n_steps}
 unfix prog
 
+# final state, to continue the run later
+write_restart virus_final.restart       # binary: keeps velocities, groups, pair/bond/angle coeffs (fixes must be redefined)
+write_data virus_final.data             # text: portable across LAMMPS versions, keeps velocities and mol ids
+
 """
 
     with open(os.path.join(seed_dir, "input_file"), "w") as f:
@@ -188,6 +192,8 @@ Steps: {n_steps}
 Time: {n_steps*dt}
 Dump freq.: {dump_freq}
 Dump group: {dump_group}
+Checkpoints: virus.restart.1/.2 every {max(n_steps//10, 1)} steps
+Final state: virus_final.restart, virus_final.data
 
 Virus contact diameter: {d_v}
 Virus mass: {virus_mass}

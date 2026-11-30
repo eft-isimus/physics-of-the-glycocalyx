@@ -9,6 +9,7 @@
 !create_brush_data_file.py
 !create_input_files.py
 !create_virus_input_files.py
+!create_virus_continuation_files.py
 !create_brush_eq_snapshots.py
 !virus_heights_calculate.py
 !wrapper_data_input_creation.py
