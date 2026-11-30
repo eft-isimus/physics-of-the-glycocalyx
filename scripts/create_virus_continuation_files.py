@@ -117,7 +117,7 @@ for seed_dir in seed_dirs:
         n_brush = data_file_atoms(p("data_file"))
         if len(ids) != n_brush + is_virus.sum():
             raise RuntimeError(f"{p(old['dump'])}: last frame has {len(ids)} atoms, expected {n_brush} brush atoms + viruses "
-                               "(the dump must contain all atoms)")
+                               f"(the dump must contain all atoms; continue from {old['data']} instead)")
         order = np.argsort(ids)
         # create_atoms gives ids max+1, max+2, ... so creating the viruses in id order restores their ids
         if not np.array_equal(np.sort(ids[is_virus]), np.arange(n_brush + 1, n_brush + 1 + is_virus.sum())):

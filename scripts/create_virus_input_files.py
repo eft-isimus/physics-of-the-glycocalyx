@@ -33,7 +33,7 @@ rcut = 1.12246               # WCA cutoff = 2^(1/6) sigma = contact distance
 d_p = rcut*sigma_p           # polymer atom (contact) diameter
 gap = 1.0                    # polymer atom tops -> virus bottom, and virus top -> wall
 virus_mass = d_v/d_p         # linear in diameter, mass 1 for a polymer atom
-dump_group = "all"           # change to "virus_atoms" to dump only the viruses
+dump_group = "virus_atoms"   # "all" also dumps the brush (needed for brush analysis of virus runs)
 
 # WCA sigma for a pair of atom types (i <= j), so that the WCA minimum = contact distance
 def sigma(i, j):

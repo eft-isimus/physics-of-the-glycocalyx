@@ -29,10 +29,13 @@ $HOME/venvs/lammps38/bin/python {SCRIPTS}/heights_calculate.py {sd}/eq_dump.lamm
 $HOME/venvs/lammps38/bin/python {SCRIPTS}/heights_calculate.py {sd}/prod_dump.lammpstraj && \\
 $HOME/venvs/lammps38/bin/python {SCRIPTS}/pz_calculate.py {sd}/prod_dump.lammpstraj {n_steps}"""
     elif sim_type == "virus":
-        analysis = f""" && \\
-module load compiler/python3.8
+        # brush analysis only if the dump has the brush atoms (dump group "all")
+        dump_line = next(l for l in (sd / INPUT).read_text().splitlines() if l.startswith("dump traj_dump"))
+        brush = "" if dump_line.split()[2] != "all" else f"""
 $HOME/venvs/lammps38/bin/python {SCRIPTS}/heights_calculate.py {sd}/{DUMP} && \\
-$HOME/venvs/lammps38/bin/python {SCRIPTS}/pz_calculate.py {sd}/{DUMP} {n_steps} && \\
+$HOME/venvs/lammps38/bin/python {SCRIPTS}/pz_calculate.py {sd}/{DUMP} {n_steps} && \\"""
+        analysis = f""" && \\
+module load compiler/python3.8{brush}
 $HOME/venvs/lammps38/bin/python {SCRIPTS}/virus_heights_calculate.py {sd}/{DUMP}"""
 
     (sd / f"job{suffix}.pbs").write_text(f"""#!/bin/bash
