@@ -144,9 +144,10 @@ group base_atoms type {base_types}
 group mobile_atoms subtract all base_atoms
 group virus_atoms type {virus_type}
 
-neighbor 1.0 bin
+# multi: per-type bins and ghost cutoffs, so the large virus cutoffs don't slow the polymer neighbour lists
+neighbor 1.0 multi                          # default: one collection per atom type
 neigh_modify delay 0 every 1 check yes
-comm_modify cutoff 3.0
+comm_modify mode multi cutoff/multi * 3.0   # ghost cutoff >= 3.0 for every collection (angles span ~3 sigma)
 timestep {dt}
 
 #---------------
