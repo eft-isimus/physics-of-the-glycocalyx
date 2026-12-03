@@ -15,6 +15,7 @@
 !wrapper_data_input_creation.py
 !create_job_files.py
 !job_scheduler.py
+!sim_masterlist.py
 !heights_calculate.py
 !pz_calculate.py
 !.gitignore
