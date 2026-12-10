@@ -47,6 +47,7 @@ pair_modify shift yes               # energy shift
 #---------------
 # read-data
 #---------------
+processors * * 1                    # split the box in x and y only: the brush fills the lower part, z slices leave empty domains
 read_data data_file
 
 #---------------

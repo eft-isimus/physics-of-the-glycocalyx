@@ -37,7 +37,7 @@ data_file = f"""
 
 bond_length = 1.12246                         # hard-coded here
 z0          = 0.5                             # wall position, grafted atoms start here
-zhi         = 1.5 * bond_length * np.max(Nm)
+zhi         = 1.1 * bond_length * np.max(Nm)    # 1.1 x initial (fully extended) chain length
 n_types     = 2*len(Nm) + 1
 
 data_file += f"""

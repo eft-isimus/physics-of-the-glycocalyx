@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
+N_CORES = 16    # with `processors * * 1` in the input: 4x4x1 grid, ~3.4x faster than 8 cores with the default grid
 
 folder, walltime, n_steps, sim_type, job_name = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 stage = int(sys.argv[6]) if len(sys.argv) > 6 else 0
@@ -40,9 +41,9 @@ $HOME/venvs/lammps38/bin/python {SCRIPTS}/virus_heights_calculate.py {sd}/{DUMP}
 
     (sd / f"job{suffix}.pbs").write_text(f"""#!/bin/bash
 #PBS -N {job_name}_{sd.name}{suffix}
-#PBS -l nodes=1:ppn=8
+#PBS -l nodes=1:ppn={N_CORES}
 #PBS -l walltime={walltime}
-#PBS -l mem=4gb
+#PBS -l mem=8gb
 #PBS -q cpu
 #PBS -j oe
 #PBS -o {sd}/job{suffix}.log
@@ -51,6 +52,6 @@ cd {sd}
 module load compiler/gcc-12.0
 module load compiler/openmpi-3.1.6
 module load apps/lammps-stable_2Aug2023
-mpirun -np 8 lmp < {INPUT}{analysis}
+mpirun -np {N_CORES} lmp < {INPUT}{analysis}
 """)
     print(f"wrote {sd / f'job{suffix}.pbs'}")

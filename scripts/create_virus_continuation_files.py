@@ -140,6 +140,8 @@ for seed_dir in seed_dirs:
         s = line.strip()
         key = s.split()[0] if s else ""
         if s.startswith("read_data"):
+            if not any(l.startswith("processors") for l in template):
+                out.append("processors * * 1                                        # split the box in x and y only")
             out += start_block
             found.add("read_data")
         elif key in ("read_dump", "change_box", "mass", "create_atoms"):
