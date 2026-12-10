@@ -122,6 +122,7 @@ pair_modify shift yes               # energy shift
 #---------------
 # read-data, equilibrated brush, viruses
 #---------------
+processors * * 1                                        # split the box in x and y only (brush fills the lower part)
 read_data data_file
 read_dump {snapshot} {snap_step} x y z box no
 change_box all z final {zlo} {z_wall:.4f} units box     # box top = wall above the viruses
