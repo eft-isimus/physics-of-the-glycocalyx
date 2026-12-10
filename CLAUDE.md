@@ -53,6 +53,8 @@ Python scripts in `scripts/` generate the LAMMPS data, input and PBS job files a
 
 ## Model conventions
 - Square box, L = √(N_chains / g_rho). Chains are grafted on a square xy grid at z = 0.5. Chain types are shuffled randomly over grid sites. Chains start straight up along z with bond length 1.12246.
+- Brush box height = 1.1 × the fully extended length of the longest chain (1.1 × 1.12246 × max Nm). Brushes made before 2026-12-10 used 1.5×.
+- `processors * * 1` in every brush, virus and continuation input splits the domain grid in x and y only (4×4×1 on 16 cores). The brush fills only the lower part of the box, so slicing in z left domains empty. Continuations of older virus runs get the line added automatically if their `input_file` lacks it.
 - `units lj`, `boundary p p f`, `atom_style molecular`. FENE bonds (`bond_coeff 1 30.0 1.5 1.0 1.0`). `angle_style cosine/squared`, with one angle type per polymer type, coefficient k, θ0 = 180. WCA pairs (`lj/cut` at 2^(1/6)σ, shifted).
 - Langevin thermostat (damping 100·dt) + `fix nve`. Base atoms are frozen (`setforce 0`, zero velocity). Reflecting walls at zlo/zhi.
 - **Atom types:** N polymer types → 2N+1 atom types. Polymer type k: `2k-1` = grafted base atom, `2k` = the rest of the chain. `2N+1` = virus. Each chain is one mol id (from 1). Viruses get mol id 0 (the `create_atoms` default).
@@ -88,7 +90,7 @@ Array arguments use the format `[a,b,c]`, with no spaces. **Scalars are also giv
 
 ### Job files
 7. **`create_job_files.py RUN_DIR WALLTIME N_FRAMES SIM_TYPE JOB_NAME [STAGE]`** writes `job.pbs` (or `job_cont{i}.pbs` for STAGE i, virus only) in every `seed_*` that has the stage's input file. Seeds without one are skipped.
-   - PBS settings: `-q cpu`, `nodes=1:ppn=8`, `mem=4gb`, `mpirun -np 8 lmp < input_file`. The log goes to `seed_n/job{suffix}.log` (the masterlist relies on this path). The job name is `{JOB_NAME}_seed_n{suffix}`.
+   - PBS settings: `-q cpu`, `nodes=1:ppn=16`, `mem=8gb`, `mpirun -np 16 lmp < input_file`. The core count is `N_CORES` at the top of the script. Before 2026-12-10 it was 8 cores and 4 GB. 16 cores with the x–y grid ran ~3.4× faster than 8 cores with the default grid. The log goes to `seed_n/job{suffix}.log` (the masterlist relies on this path). The job name is `{JOB_NAME}_seed_n{suffix}`.
    - After LAMMPS finishes, the job runs the analysis using absolute paths to this `scripts/` folder. Moving the scripts or sims folders breaks existing job files.
      - `brush`: `heights_calculate.py` on the eq and prod dumps, then `pz_calculate.py` on prod.
      - `virus`: `virus_heights_calculate.py`. Brush heights/pz are added only if the dump group is `all`.
@@ -144,6 +146,7 @@ python create_job_files.py ../sims/virus_sims/mono100/mono100_k_5/mono100_k_5_vs
 find ~/physics-of-the-glycocalyx/sims/virus_sims/mono100/mono100_k_5/mono100_k_5_vs6 -name 'job*.pbs' >> jobs.txt
 screen -S sched
 python job_scheduler.py jobs.txt 10            # detach: Ctrl-a d, reattach: screen -r sched
+                                               # each job now takes 16 cores, so MAX_JOBS uses twice the cores it did at 8
 
 # 6. status table
 python sim_masterlist.py ~/physics-of-the-glycocalyx/sims ~/physics-of-the-glycocalyx/sims/sim_masterlist.csv
@@ -164,7 +167,8 @@ python sim_masterlist.py ~/physics-of-the-glycocalyx/sims ~/physics-of-the-glyco
 | n_virus | vs1: 64. vs1.25–1.5: 49. vs1.75: 36. vs2: 16, 25 or 36 depending on the run. vs2.5–3: 16. vs6: 4. vs9: 1 |
 | Force per virus | 0.1 (mostly). 0.01 in one old run |
 | Virus dump group | `all` for older runs, `virus_atoms` from the vs6/vs9 runs on |
-| Run times (8 cores) | brush 28–57 h. Virus 2e7 steps 15–32 h. Virus 4e7-step continuation 50–76 h |
+| Cores / memory per job | 16 cores, 8 GB (8 cores, 4 GB before 2026-12-10) |
+| Run times (old 8-core setup) | brush 28–57 h. Virus 2e7 steps 15–32 h. Virus 4e7-step continuation 50–76 h. Expect roughly 3× faster on 16 cores |
 
 ## Notebook (`hpc_result_files/analysis.ipynb`)
 - `run_data(eq_heights, prod_heights, prod_pz, n_types)` loads the npz files. Passing a list of files combines seeds along the chain axis (timesteps must match). Methods: `check_eqbm` (mean height vs. time), `pz_hist`, `pez_hist`, `*_vf` variants. `make_color_strip` draws density strips.
