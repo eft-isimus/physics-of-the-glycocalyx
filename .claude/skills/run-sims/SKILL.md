@@ -26,7 +26,7 @@ python wrapper_data_input_creation.py 20 True 0.1 "[25,175]" "[200,200]" "[0,10]
 | G_RHO | Grafting density | 0.1 | Fixed |
 | NM | Beads per chain, one per polymer type | `[100]`, `[25,175]`, `[50,150]`, `[75,125]` | Often |
 | NP | Chains per polymer type. Must add up to SQRT_NP² | mono `[400]`, mixed `[200,200]` | Follows NM |
-| K | Bending constant, one per polymer type | mono: 0 to 800. Mixed: `[0,0]`, `[0,10]` | Often |
+| K | Bending constant, one per polymer type | mono: 0 to 3000. Mixed: `[0,0]`, `[0,10]` | Often |
 | T | Temperature | 0.1 | Fixed |
 | DT | Time step | 0.006 | Fixed |
 | EQ_STEPS | Equilibration steps | 200000000 in the newest runs (`eq2e8`), 50000000 before | Sometimes |
@@ -34,9 +34,11 @@ python wrapper_data_input_creation.py 20 True 0.1 "[25,175]" "[200,200]" "[0,10]
 | PROD_STEPS | Production steps | 2500000 | Fixed |
 | PROD_DUMP | Production dump interval, in steps | 2500 | Fixed |
 | OUT_DIR | Run folder. `seed_n/` is created inside | `../sims/brush_sims/<run>` | Often |
-| N_SEEDS | Makes seeds 1 to N | 1, 2 or 5 | Sometimes |
+| N_SEEDS | Makes seeds 1 to N. **Always starts at seed 1**, so raising N on an existing run overwrites its seeds | 1, 2 or 5 | Sometimes |
 
-The wrapper calls the two scripts below. Run them directly only to redo one part of one seed. Their OUT_DIR is the seed folder, and the arguments mean the same as above, **in a different order**:
+Random seeds: the brush scripts use unseeded `np.random`, so rerunning them for the same `seed_n` gives a different run. The seed number is only a label. In mono brushes every seed has the same `data_file`, and only the velocity and Langevin seeds in `input_file` differ. In mixed brushes the chain arrangement differs too.
+
+The wrapper calls the two scripts below. Run them directly only to redo one part of one seed, or to add seeds to an existing run. Their OUT_DIR is the seed folder, and the arguments mean the same as above, **in a different order**:
 ```bash
 python create_brush_data_file.py SQRT_NP MIXED NM NP G_RHO K SEED_DIR
 python create_input_files.py K T DT EQ_STEPS EQ_DUMP PROD_STEPS PROD_DUMP SEED_DIR
@@ -157,7 +159,7 @@ python job_scheduler.py JOB_LIST MAX_JOBS [POLL_SECONDS]
 
 - **First check for a running scheduler:** `ps -u $USER -o pid,etime,args | grep job_scheduler`. If one is running on the right list, append to that list, which is re-read every cycle. Never start a second one on the same list. MAX_JOBS applies per scheduler, so two lists can together exceed it.
 - Appending to a list that a scheduler is using submits those jobs.
-- A single job can be submitted from its seed folder with `qsub job.pbs`. Don't also put it in a list, or it runs twice.
+- To submit only some seeds, without the scheduler: `for s in 1 2 3; do (cd RUN_DIR/seed_$s && qsub job.pbs); done`. Don't also put these jobs in a list, or they run twice.
 
 ## Checking on jobs
 ```bash
@@ -173,12 +175,14 @@ grep -E "ERROR|Total wall time" SEED_DIR/job.log # job_cont1.log for stage 1
 - Cancel a job with `qdel JOB_ID`, only if the user asks for it.
 
 ## Analysis and status
-The job files already run the first three. Run them by hand only if that step failed or a dump needs redoing.
+The job files already run the first three. Run them by hand only if that step failed or a dump needs redoing. By hand, use the same Python as the jobs:
 ```bash
-python heights_calculate.py DUMP                 # brush dumps: eq_dump or prod_dump
-python pz_calculate.py DUMP N_FRAMES             # brush production dump, N_FRAMES 200
-python virus_heights_calculate.py DUMP           # virus dumps: dump or dump_cont{i}
-python sim_masterlist.py ../sims ../sims/sim_masterlist.csv
+module load compiler/python3.8
+PY=$HOME/venvs/lammps38/bin/python
+$PY heights_calculate.py DUMP                 # brush dumps: eq_dump or prod_dump
+$PY pz_calculate.py DUMP N_FRAMES             # brush production dump, N_FRAMES 200
+$PY virus_heights_calculate.py DUMP           # virus dumps: dump or dump_cont{i}
+$PY sim_masterlist.py ../sims ../sims/sim_masterlist.csv
 ```
 DUMP is the path to the `.lammpstraj` file, not its folder. `sim_masterlist.py` covers only `brush_sims` and `virus_sims`, so `new_virus_sims` is missing from it.
 
