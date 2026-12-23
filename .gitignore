@@ -16,6 +16,8 @@
 !create_job_files.py
 !job_scheduler.py
 !sim_masterlist.py
+!tangent_correlation.py
+!create_single_chain_files.py
 !heights_calculate.py
 !pz_calculate.py
 !.gitignore

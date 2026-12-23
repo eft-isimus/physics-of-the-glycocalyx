@@ -100,6 +100,18 @@ Array arguments use the format `[a,b,c]`, with no spaces. **Scalars are also giv
 - **`heights_calculate.py DUMP`** → `DUMP_heights.npz`: the z of each chain's last bead (highest id per mol), every frame. Keys are `timesteps` and `type_k` (frames × chains). It gives the brush height vs. time and p_e(z). It reads only even types, so viruses are ignored.
 - **`pz_calculate.py DUMP N`** → `DUMP_pz.npz`: the z of every atom over the last N frames, per polymer type, for p(z). Base atoms are included. **Known bug:** the virus type 2N+1 maps to "polymer type N+1", so virus dumps with all atoms get an extra `type_{N+1}` key that holds the viruses.
 - **`virus_heights_calculate.py DUMP`** → `{dump stem}_virus_heights.csv`: one row per frame, columns `timestep,z_<id>,...`. Virus atoms are those with mol id 0. It works with both dump groups.
+- **`tangent_correlation.py OUT_NPZ DUMP [DUMP ...] [--skip F] [--end E] [--smax S] [--cmin C] [--k K ...] [--T T]`**: bond tangent correlation C(s) = ⟨t_i·t_{i+s}⟩ per polymer type. It prints l_p two ways: local (−⟨b⟩/ln C(1)) and from an exponential fit over s where C > cmin. With `--k --T` it also prints the theory value for cosine/squared (θ0 = 180, freely rotating chain, K = k/T). Minimum image is applied in periodic directions; virus atoms (mol 0) are ignored. npz keys: `s`, `C_type_p` (frames × s), `b_type_p`, `n_chains_type_p`.
+  - Brush results (10 eq snapshots per k, in `brush_eq_snapshots/mono100*/seed_1/eq_snapshots_tangent.txt`): local l_p matches theory within ~4%. The full-range fit is 5–10× too large, because stretching in the brush leaves C(s) on a plateau instead of decaying to zero.
+
+### Single-chain check: `create_single_chain_files.py`
+```
+python create_single_chain_files.py [k] [T] [dt] [N_STEPS] [DUMP_FREQ] [Nm] PAIR WALLTIME OUT_DIR [N_CHAINS=1] [N_CORES=1]
+```
+- Writes one free (not grafted) chain per k in `OUT_DIR/N{Nm}_k{k}_{PAIR}/`, with the brush force field, in a periodic 200³ box. Chains start in an equilibrium freely-rotating-chain conformation (bond angles drawn from p(u) ∝ exp(−K u²), u = 1 − cos φ; overlaps redrawn for wca). A straight start (used in the 1-chain runs) relaxes too slowly for k ≥ 10: C(s ≈ l_p) still drifted after 2e7 steps and the fit came out 10–40% high. `PAIR none` = phantom chain (`pair_style zero`, should match theory exactly); `wca` = WCA as in the brush.
+- N_CHAINS > 1 puts independent chains on an xy grid in one box (folder suffix `_{N}ch`). `neigh_modify exclude molecule/inter all` switches off pairs between chains, so each is still a free chain. Needed for k ≥ 10: one chain gives too few independent samples of bends on the scale of l_p, and the exponential fit is noise.
+- `job.pbs` uses N_CORES cores (`processors * * 1` if > 1), then runs `tangent_correlation.py` (first 20% of frames dropped) into `tangent_correlation.txt`. 2e7 steps of one chain took ~2.4 h on a compute node.
+- Runs in `sims/single_chain_sims/`: 1 chain for k = 0, 1, 5, 10, 30 (none and wca; 2e7 steps, dump every 1e4); 50 chains for k = 10, 30 (8 cores, dump every 2e4).
+- Result (1 chain): local l_p matches theory within 1% for all k, with and without WCA. The fit works for k = 1, 5.
 
 ### Scheduler: `job_scheduler.py`
 Keeps at most MAX_JOBS of your listed jobs queued or running, so the queue isn't flooded.
@@ -158,7 +170,7 @@ python sim_masterlist.py ~/physics-of-the-glycocalyx/sims ~/physics-of-the-glyco
 | Chains | 400 (SQRT_NP = 20) |
 | Grafting density g_rho | 0.1 → box 63.25 × 63.25, grafting spacing 3.162 |
 | Chain lengths | mono: 50, 75, 100, 125, 150. Mixed (Np = [200,200]): 25/175, 50/150, 75/125, 90/110 |
-| Bending k | 0 (flexible), 1, 5, 10, 30. Mixed series: 0/0 and 0/10 |
+| Bending k | 0 (flexible), 1, 5, 10, 30. Mixed series: 0/0 and 0/10. Effective stiffness is k/T = 10k (T = 0.1). Theory l_p ≈ 5.1, 12.0, 17.2, 30.2 bonds for k = 1, 5, 10, 30 |
 | Temperature | 0.1 |
 | dt | 0.006 |
 | Brush steps | eq 5e7 (2.5e7 too short for stiff chains), prod 2.5e6 |
