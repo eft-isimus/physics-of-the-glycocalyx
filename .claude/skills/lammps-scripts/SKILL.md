@@ -20,10 +20,10 @@ All are in `scripts/`. Exact arguments are in the usage or `# inputs:` comment a
 | `heights_calculate.py` | z of each chain end, every frame | `<dump>_heights.npz` |
 | `pz_calculate.py` | z of every atom, last N frames | `<dump>_pz.npz` |
 | `virus_heights_calculate.py` | z of each virus, every frame | `<dump stem>_virus_heights.csv` |
+| `create_single_chain_files.py` | Free chains, to check persistence length against theory. Also writes the job file | `data_file`, `input_file`, `input_log.txt`, `job.pbs` per k |
+| `tangent_correlation.py` | Bond correlation C(s) and persistence length from a dump | the `.npz` named in the command, results printed |
 | `job_scheduler.py` | Submits listed jobs, up to a maximum at once | `<job list>.submitted` |
 | `sim_masterlist.py` | Status table of all runs | CSV |
-
-The server's `scripts/` folder also has `create_single_chain_files.py` and `tangent_correlation.py` (persistence length checks). They are not in git, so copy them from the server before working on them.
 
 ## Workflow
 Every step works on `seed_n/` folders. Virus runs start from an equilibrated brush, so the brush part always comes first.
@@ -53,6 +53,11 @@ create_virus_continuation_files.py        ← stage-0 input_file, virus_final of
                                           → input_file_cont{i}
 create_job_files.py ... virus ... i       → job_cont{i}.pbs, then as for VIRUS with _cont{i} names
 
+SINGLE CHAIN (separate from the brush and virus runs)
+create_single_chain_files.py              → data_file, input_file, job.pbs
+  job: LAMMPS                             → dump
+       tangent_correlation.py             ← dump
+
 ANY TIME
 job_scheduler.py                          ← text file listing .pbs paths
 sim_masterlist.py                         ← logs, job files and qstat for all runs
@@ -67,7 +72,7 @@ Check these before changing an output, a file name or a line of generated LAMMPS
 - **Log keys** (`input_log.txt`, `input_log_cont{i}.txt`) are read by `sim_masterlist.py`.
 - **Dump columns** `id mol type x y z` are read by the snapshot, continuation and analysis scripts.
 - **Atom types and mol ids** (base `2k-1`, chain `2k`, virus `2N+1` with mol id 0) are assumed by the analysis scripts.
-- **Force field, walls and thermostat** are written separately in `create_input_files.py` and `create_virus_input_files.py`. A change to the brush model normally has to go in both.
+- **Force field, walls and thermostat** are written separately in `create_input_files.py` and `create_virus_input_files.py`. A change to the brush model normally has to go in both. `create_single_chain_files.py` has its own copy of the force field and thermostat.
 - **Argument order** of the two brush scripts is repeated in the wrapper.
 - **Output names and formats** (`.npz` keys, CSV columns) are read by the analysis notebook.
 

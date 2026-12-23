@@ -97,8 +97,6 @@ python create_virus_continuation_files.py 40000000 ../sims/virus_sims/mono100/mo
 Run it only after the previous stage has finished. The stage number is worked out from the files present, so running it twice tries to create a further stage.
 
 ## Single-chain runs
-These two scripts exist only on the server and are not in git.
-
 ### `create_single_chain_files.py`: free chains, to check persistence length against theory
 ```bash
 python create_single_chain_files.py K T DT N_STEPS DUMP_FREQ NM PAIR WALLTIME OUT_DIR [N_CHAINS] [N_CORES]
